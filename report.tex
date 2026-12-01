@@ -1,0 +1,380 @@
+
+\documentclass[sigconf,nonacm]{acmart}
+
+\usepackage{graphicx}
+\usepackage{fvextra}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{float}
+
+
+
+\title{COT5405 Project 2}
+
+\author{Samuel Cohen}
+\author{Nicholas Tayag}
+
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Network Flow}
+
+\subsection{Problem}
+
+\subsection{Abstraction}
+
+\subsection{Polynomial Reduction}
+
+\subsection{Algorithm}
+
+\subsection{Bonus: Implementation \& Experiments}
+
+
+% NP HARD SECTION
+
+
+\section{NP Hard}
+
+\subsection{Problem}
+
+In mid-August, I (Samuel Cohen) will be moving from Gainesville, Florida to Philadelphia, Pennsylvania, to work as a quantitative trader for Susquehanna International Group. It's quite a long drive--about 14 hours according to Google Maps--so I'm only going to be making one trip. I plan to drive my dad's old 2005 Toyota Highlander, which is pretty roomy but definitely doesn't have enough space to hold all of my stuff.
+
+\begin{figure*}[t]
+    \centering
+
+    \begin{minipage}[c]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{philly.jpg}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[c]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{highlander.jpg}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[c]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Screenshot 2026-11-30 131313.png}
+    \end{minipage}
+
+    \caption{Moving to Philadelphia}
+    \label{fig:overview}
+\end{figure*}
+
+Usually, it takes me two full car loads to move all of my items. Since I'll only have one car this time, I will have to pick and choose what to bring and what to leave behind. This is challenging because each of my items takes up a different amount of space, and they each have a different value to me. For example:
+
+\begin{itemize}
+    \item My bed is valuable to me, but it takes up way too much room, so I will probably leave it behind.
+    \item My phone is very valuable and small, so I will definitely take it.
+    \item My socks are not very valuable, but they are quite small, so I will likely take them anyways.
+    \item My violin is mid-sized and extremely important to me, so I will take it.
+\end{itemize}
+
+On top of that, some of my items are not very valuable to me on their own, but become more valuable when taken as a set. For example:
+
+\begin{itemize}
+    \item Just a tennis racket is useful, but add in a racket bag, tennis balls, grips, and shock absorbers, and now it's much more useful.
+    \item My left shoe is almost worthless on its own, but very valuable when paired with my right shoe.
+\end{itemize}
+
+The key problem is: \textbf{Which items should I take in my car to Philadelphia to maximize their total value?}
+
+\subsection{Abstraction}
+
+Index my items as a set \(N=\{1,2,\ldots,n\}\). Each item
+\(i\in N\) has size \(s_i\) and value \(v_i\). The variable
+\(x_i\in\{0,1\}\) represents whether or not I take item \(i\) with me.
+Let \(S\) denote the total capacity of the car.
+
+In addition, we have a collection of item groups
+\(\mathcal{G}\subseteq 2^N\), where each \(G\in\mathcal{G}\)
+represents a subset of items. If every item in group \(G\) is
+collected, then there is a bonus \(b_G\) added to the total value.
+The variable \(y_G\in\{0,1\}\) represents whether or not I take
+every item in group \(G\) with me. Groups may overlap, and multiple
+bonuses can be earned simultaneously.
+
+The objective is to maximize the total value, including bonuses,
+subject to the car's capacity:
+
+\[
+\begin{aligned}
+\max \quad
+& \sum_{i\in N} v_i x_i
++ \sum_{G\in\mathcal{G}} b_G y_G \\
+\text{subject to} \quad
+& \sum_{i\in N} s_i x_i \leq S, \\
+& y_G \leq x_i
+&& \forall G\in\mathcal{G},\ i\in G, \\
+& y_G \geq \sum_{i\in G}x_i-|G|+1
+&& \forall G\in\mathcal{G}, \\
+& x_i,y_G\in\{0,1\}
+&& \forall i\in N,\ G\in\mathcal{G}.
+\end{aligned}
+\]
+
+In plain language, the goal is to maximize the total value,
+including bonuses, of all the items I can fit inside my car together.
+
+This framing of the problem makes the following simplifying assumptions:
+
+\begin{itemize}
+    \item Each item takes up a fixed size \(s_i\), and any collection of items whose total size does not exceed \(S\) is assumed to fit inside the car.
+    \item The exact size and value of each item, as well as the group bonus values, are known in advance.
+    \item I will not ship any items, so everything I take to Philly must go in the car.
+    \item There are no height or weight limits on the items, only a total size limit.
+    \item All individual values and group bonuses are positive. There are no negative interactions between items.
+    \item Group bonuses are additive, meaning that if multiple groups are fully selected, all corresponding bonuses are earned.
+\end{itemize}
+
+
+\subsection{Polynomial Reduction and Proof of Correctness}
+
+We show that our problem is NP-hard by reducing the standard
+0-1 Knapsack Problem to it.
+
+\textbf{Construction.}
+
+Consider an arbitrary instance of the 0-1 Knapsack Problem with
+\(n\) items, where each item \(i\) has weight \(w_i\) and value
+\(v_i\), and the knapsack has capacity \(W\).
+
+We construct an instance of our problem as follows:
+\begin{itemize}
+    \item Create one corresponding item for each Knapsack item, with
+    size \(s_i=w_i\) and value \(v_i\).
+    \item Set the car capacity to \(S=W\).
+    \item Set the collection of complementary groups to
+    \(\mathcal{G}=\emptyset\).
+\end{itemize}
+
+Since there are no complementary groups, the objective becomes
+
+\[
+\max \sum_{i=1}^{n}v_ix_i
+\]
+
+subject to
+
+\[
+\sum_{i=1}^{n}w_ix_i\leq W,
+\qquad x_i\in\{0,1\}.
+\]
+
+This is exactly the original 0-1 Knapsack Problem.
+
+\textbf{Proof of Correctness.}
+
+We show that a feasible solution to the original Knapsack
+instance corresponds to a feasible solution of equal value
+in our constructed instance, and vice versa.
+
+\begin{itemize}
+    \item Suppose \(X\) is a feasible solution to the original
+    Knapsack instance. Since \(s_i=w_i\) and \(S=W\), selecting
+    the same items in our problem satisfies the car capacity
+    constraint. Since \(\mathcal{G}=\emptyset\), no group bonuses
+    are involved, so the total value remains unchanged.
+
+    \item Conversely, suppose \(X\) is a feasible solution to
+    our constructed instance. Since the item sizes, values,
+    and capacity are identical to those in the original
+    Knapsack instance, selecting the same items is also
+    feasible and has the same total value in the original problem.
+\end{itemize}
+
+Therefore, the two instances have identical feasible solutions
+and optimal objective values. The construction requires only
+copying the item weights and values and setting the group
+collection to empty, which takes \(O(n)\) time.
+
+Thus, we have a polynomial-time reduction:
+
+\[
+\text{Knapsack}\leq_p\text{Our Problem}.
+\]
+
+Since 0-1 Knapsack is NP-hard, our problem is also NP-hard.
+
+
+\subsection{Greedy Algorithm}
+
+Since our problem is NP-hard, we do not expect to find an
+efficient algorithm that always produces the optimal solution.
+Instead, we use a greedy heuristic that attempts to maximize
+the value obtained per unit of car space.
+
+The standard Knapsack greedy algorithm selects the item with
+the highest value-to-size ratio. However, this approach does
+not account for complementary items. For example, a tennis
+racket might have relatively little value on its own, but
+selecting it together with its accessories could produce a
+substantial bonus.
+
+To account for this, we use a modified greedy algorithm that
+considers both individual items and entire complementary
+groups as candidates.
+
+Let \(A\subseteq N\) denote the set of items currently selected.
+Define the total value of a selection \(A\) as
+
+\[
+f(A)=\sum_{i\in A}v_i+
+\sum_{\substack{G\in\mathcal{G}\\G\subseteq A}}b_G.
+\]
+
+At each iteration, we consider two types of candidates:
+
+\begin{itemize}
+    \item \textbf{Individual items:} Add a single item
+    \(i\notin A\).
+    \item \textbf{Complementary groups:} Add all currently
+    unselected items in a group \(G\in\mathcal{G}\), namely
+    \(G\setminus A\).
+\end{itemize}
+
+For each candidate \(C\), we calculate its marginal value
+per unit of additional space:
+
+\[
+\frac{f(A\cup C)-f(A)}
+{\sum_{i\in C}s_i}.
+\]
+
+We then select the feasible candidate with the highest ratio,
+add its items to \(A\), and repeat until no candidates remain
+that fit inside the car.
+
+This approach accounts for bonuses when evaluating candidates.
+For example, if adding the remaining items in a tennis equipment
+group completes that group, the resulting bonus is included
+in the candidate's marginal value.
+
+\textbf{Pseudocode.}
+
+\begin{algorithm}[H]
+\caption{Greedy Knapsack with Complementary Groups}
+\begin{algorithmic}[1]
+\State \(A\gets\emptyset\)
+\State \(R\gets S\) \Comment{Remaining car capacity}
+
+\While{true}
+    \State \(C^*\gets\emptyset\)
+    \State \(r^*\gets -\infty\)
+
+    \For{each item \(i\in N\setminus A\)}
+        \State \(C\gets\{i\}\)
+        \If{\(\sum_{j\in C}s_j\leq R\)}
+            \State \(r\gets
+            \dfrac{f(A\cup C)-f(A)}
+            {\sum_{j\in C}s_j}\)
+            \If{\(r>r^*\)}
+                \State \(C^*\gets C\)
+                \State \(r^*\gets r\)
+            \EndIf
+        \EndIf
+    \EndFor
+
+    \For{each group \(G\in\mathcal{G}\)}
+        \State \(C\gets G\setminus A\)
+        \If{\(C\neq\emptyset\) and
+        \(\sum_{j\in C}s_j\leq R\)}
+            \State \(r\gets
+            \dfrac{f(A\cup C)-f(A)}
+            {\sum_{j\in C}s_j}\)
+            \If{\(r>r^*\)}
+                \State \(C^*\gets C\)
+                \State \(r^*\gets r\)
+            \EndIf
+        \EndIf
+    \EndFor
+
+    \If{\(C^*=\emptyset\)}
+        \State \textbf{break}
+    \EndIf
+
+    \State \(A\gets A\cup C^*\)
+    \State \(R\gets R-\sum_{i\in C^*}s_i\)
+\EndWhile
+
+\State \Return \(A\)
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Discussion.}
+
+This algorithm is not guaranteed to find the optimal solution.
+A complementary group might have a relatively low value-to-size
+ratio even though selecting it would be part of the globally
+optimal solution. Similarly, selecting one candidate might use
+space that would have been better allocated to another
+combination of items.
+
+Nevertheless, this greedy approach improves upon the standard
+Knapsack heuristic by explicitly considering complementary
+groups and their bonuses. It provides a reasonable way to find
+a good solution without exhaustively evaluating every possible
+combination of items.
+
+Each iteration considers at most \(n+|\mathcal{G}|\) candidates,
+and every selected candidate adds at least one new item.
+Therefore, there are at most \(n\) iterations. Evaluating the
+objective function for a candidate requires checking at most
+\(|\mathcal{G}|\) groups, each containing at most \(n\) items,
+so each evaluation takes \(O(n|\mathcal{G}|)\) time. Thus, the
+overall running time is
+
+\[
+O\left(n(n+|\mathcal{G}|)n|\mathcal{G}|\right)
+=
+O\left(n^2|\mathcal{G}|(n+|\mathcal{G}|)\right).
+\]
+
+Therefore, the greedy algorithm runs in polynomial time in
+the number of items and complementary groups.
+
+
+
+\subsection{Polynomial Reduction}
+
+\subsection{Greedy Approximation}
+
+\subsection{Bonus: Implementation \& Experiments}
+
+
+
+
+% ============================================================
+% APPENDICES
+% ============================================================
+
+\clearpage
+\section{Appendices}
+
+\subsection{Code Repositories}
+
+\subsubsection{Network Flow:}
+
+
+
+\subsubsection{NP Hard:}
+
+
+
+\subsection{AI Usage}
+
+\subsubsection{Greedy algorithm:}
+
+
+
+\subsubsection{Divide and conquer algorithm:}
+
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\end{document}
+
